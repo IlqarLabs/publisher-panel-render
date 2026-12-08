@@ -1,0 +1,24 @@
+# Render Blueprint — Publisher Panel (Ilqar Labs)
+# Deploy: connect this repo in Render and choose "Blueprint", or push the repo
+# and Render picks up this file automatically.
+# NOTE: Render sets the PORT env var itself at runtime — do NOT set a PORT
+# value here; the server reads process.env.PORT.
+services:
+  - type: web
+    name: publisher-panel-render
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: SESSION_SECRET
+        generateValue: true
+      # TOKEN_KEY must decode to exactly 32 bytes of base64 (44 chars, e.g.
+      # `openssl rand -base64 32`). Render's generateValue cannot produce a
+      # 44-char base64 value, so leave this as a manual value: after the
+      # first deploy, set it in the Render dashboard (Environment) and
+      # redeploy. The server refuses to start without a valid TOKEN_KEY.
+      - key: TOKEN_KEY
+        sync: false
+      - key: ADMIN_EMAIL
+        value: javad.rashidi.1995@gmail.com

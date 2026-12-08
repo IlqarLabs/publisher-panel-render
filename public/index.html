@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>پنل انتشار همزمان — Render</title>
+<style>
+  :root { --bg:#0f172a; --card:#1e293b; --text:#f1f5f9; --muted:#94a3b8; --accent:#10b981; --danger:#ef4444; }
+  * { box-sizing:border-box } body { margin:0; font-family:Tahoma, sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:16px 20px; background:#111827; display:flex; justify-content:space-between; align-items:center; }
+  main { max-width:900px; margin:0 auto; padding:20px; }
+  .card { background:var(--card); border-radius:12px; padding:18px; margin-bottom:16px; }
+  h1 { font-size:20px; margin:0 } h2 { font-size:16px; margin:0 0 12px }
+  textarea, input, select { width:100%; background:#0f172a; color:var(--text); border:1px solid #334155; border-radius:8px; padding:10px; font-family:inherit; }
+  textarea { min-height:120px; }
+  button { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:10px 18px; cursor:pointer; font-family:inherit; }
+  button.ghost { background:#334155 } button.danger { background:var(--danger) }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .muted { color:var(--muted); font-size:13px }
+  .badge { display:inline-block; padding:2px 8px; border-radius:99px; font-size:12px; background:#334155; }
+  .badge.sent { background:#065f46 } .badge.failed { background:#7f1d1d }
+  .post { border-top:1px solid #334155; padding:12px 0; }
+  label { display:block; margin:10px 0 4px; font-size:14px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .chform { border:1px solid #334155; border-radius:10px; padding:12px; margin-bottom:12px; }
+  .chform h3 { margin:0 0 8px; font-size:15px; }
+  .bigbtn { font-size:16px; padding:14px 20px; width:100%; }
+  .toggle-on { background:#10b981; }
+  .toggle-off { background:#64748b; }
+  @media (max-width:600px){ .grid{ grid-template-columns:1fr } }
+</style>
+</head>
+<body>
+<header><h1>📣 پنل انتشار همزمان</h1><span class="muted">Ilqar Labs — تلگرام • بله • روبیکا • ایتا <span id="roleBadge" class="badge" style="display:none"></span></span></header>
+<main>
+  <div class="card" id="topSmartCard" style="display:none">
+    <button id="smartToggle" class="bigbtn toggle-on" onclick="toggleSmart()">✅ انتشار هوشمند: روشن — برای خاموش کردن بزنید</button>
+    <p class="muted" style="margin:10px 0 0">وقتی خاموش است، پنل دیگر پست‌های تلگرام را برنمی‌دارد — برای تست پنل دیگر، همین‌جا خاموشش کن تا هر دو پنل هم‌زمان یک ربات را پول نکنند و پست‌ها دو بار فوروارد نشوند.</p>
+  </div>
+
+  <div class="card" id="loginCard">
+    <h2>ورود</h2>
+    <div class="row"><input id="email" type="email" placeholder="ایمیل" style="flex:1"><input id="password" type="password" placeholder="رمز عبور" style="flex:1"><button onclick="login()">ورود</button></div>
+    <p class="muted" id="loginMsg"></p>
+    <hr style="border:0;border-top:1px solid #334155;margin:16px 0">
+    <h2>🆕 اولین بار: ساخت حساب مالک</h2>
+    <p class="muted">اگر هنوز حسابی نساخته‌اید، اینجا حساب مالک را بسازید — فقط یک بار. بعد از آن با همان ایمیل و رمز وارد شوید.</p>
+    <div class="row"><input id="setupEmail" type="email" value="javad.rashidi.1995@gmail.com" style="flex:1"><input id="setupPassword" type="password" placeholder="رمز عبور جدید (حداقل ۶ حرف)" style="flex:1"><button onclick="setupOwner()">ساخت حساب مالک</button></div>
+    <p class="muted" id="setupMsg"></p>
+  </div>
+
+  <div class="card">
+    <h2>✍️ پست تازه</h2>
+    <textarea id="text" placeholder="متن پست…"></textarea>
+    <details style="margin-top:8px"><summary class="muted">کپشن جداگانه برای هر کانال (اختیاری — خالی یعنی همان متن اصلی)</summary>
+      <label>کپشن تلگرام</label><textarea id="cap-telegram" style="min-height:60px"></textarea>
+      <label>کپشن بله</label><textarea id="cap-bale" style="min-height:60px"></textarea>
+      <label>کپشن روبیکا</label><textarea id="cap-rubika" style="min-height:60px"></textarea>
+      <label>کپشن ایتا</label><textarea id="cap-eitaa" style="min-height:60px"></textarea>
+    </details>
+    <label>فایل (تا ۲۰۰ مگابایت هر فایل — تا ۱۰ فایل برای آلبوم: عکس، صوت، ویدیو، سند)</label>
+    <input id="file" type="file" multiple>
+    <p class="muted" id="fileInfo"></p>
+    <div class="row" style="margin-top:12px">
+      <button id="publishBtn" onclick="publish()">🚀 انتشار همزمان در ۴ کانال</button>
+      <button class="ghost" onclick="saveDraft()">💾 ذخیره پیش‌نویس</button>
+      <button class="ghost" onclick="previewPost()">👁️ پیش‌نمایش هر کانال</button>
+      <button class="ghost" onclick="loadPosts()">🔄 تازه‌سازی تاریخچه</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <input id="scheduleAt" type="datetime-local" style="flex:1">
+      <button class="ghost" onclick="publishScheduled()">⏰ زمان‌بندی</button>
+    </div>
+    <p class="muted" id="publishMsg"></p>
+    <div id="previewBox"></div>
+    <p class="muted">تبدیل فایل‌های بزرگ روی سرور انجام می‌شود (ffmpeg): نسخه اصلی به تلگرام، نسخه کم‌حجم به بله/روبیکا/ایتا. فایل‌ها روی سرور ذخیره می‌شوند، پس پست فایل‌دار را هم می‌شود زمان‌بندی کرد و هم از تاریخچه دوباره فرستاد.</p>
+    <div class="row" style="margin-top:10px">
+      <input id="templateName" placeholder="نام قالب" style="flex:1">
+      <button class="ghost" onclick="saveTemplate()">📋 ذخیره به‌عنوان قالب</button>
+    </div>
+    <div id="templatesBox" class="muted" style="margin-top:8px"></div>
+    <div id="draftsBox" class="muted" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card" id="channelsCard">
+    <h2>⚙️ تنظیمات کانال‌ها</h2>
+    <p class="muted">برای هر کانال توکن و آدرس را وارد کنید و «ذخیره» را بزنید — «تست اتصال» هم خودش اول توکن را ذخیره می‌کند، پس لازم نیست جدا «ذخیره» را بزنید. توکن‌ها فقط در همین پنل وارد می‌شوند و رمزنگاری‌شده در دیتابیس سرور ذخیره می‌شوند؛ هرگز در کد یا گیت نمی‌روند. اگر توکن را خالی بگذارید، توکن قبلی (در صورت وجود) حفظ می‌شود. روبیکا: شناسه کانال GUID (c0…) لازم است. ایتا: توکن ایتایار + شناسه عددی کانال.</p>
+    <div id="channels"></div>
+  </div>
+
+  <div class="card" id="settingsCard">
+    <h2>⚙️ تنظیمات عمومی</h2>
+    <label><input id="smartEnabled" type="checkbox" checked style="width:auto"> انتشار هوشمند فعال باشد (تلگرام → بقیه، بررسی هر ۱۵ ثانیه)</label>
+    <label>هدف فشرده‌سازی فایل‌های بزرگ (مگابایت)</label>
+    <select id="compressTarget">
+      <option value="12">۱۲ مگابایت</option>
+      <option value="19" selected>۱۹ مگابایت (پیش‌فرض)</option>
+      <option value="32">۳۲ مگابایت</option>
+      <option value="48">۴۸ مگابایت</option>
+    </select>
+    <div class="row" style="margin-top:12px"><button onclick="saveSettings()">ذخیره تنظیمات عمومی</button></div>
+    <p class="muted" id="settingsMsg"></p>
+  </div>
+
+  <div class="card" id="adminsCard" style="display:none">
+    <h2>👥 مدیریت ادمین‌ها</h2>
+    <p class="muted">فقط مالک این بخش را می‌بیند. ادمین با ایمیل و رمز خودش وارد می‌شود، پست می‌گذارد و تاریخچه را می‌بیند — ولی توکن‌ها و تنظیمات را نمی‌بیند و نمی‌تواند تغییر دهد.</p>
+    <div class="row"><input id="adminEmail" type="email" placeholder="ایمیل ادمین" style="flex:1"><input id="adminPassword" type="password" placeholder="رمز عبور ادمین (حداقل ۶ حرف)" style="flex:1"><button onclick="addAdmin()">➕ افزودن ادمین</button></div>
+    <p class="muted" id="adminMsg"></p>
+    <div id="admins"></div>
+  </div>
+
+  <div class="card">
+    <h2>🤖 انتشار هوشمند (تلگرام → بقیه)</h2>
+    <p id="smartStatus" class="muted">در حال بررسی…</p>
+    <p class="muted">بررسی هر ۱۵ ثانیه. دکمه لینک زیر پیام تلگرام اول ساخته می‌شود، بعد فایل فوروارد می‌شود. فایل بالای ۲۰ مگابایت را ربات تلگرام تحویل نمی‌دهد — چنین پستی «فایل ناقص» ثبت می‌شود و کامل کردنش یعنی اصل فایل را یک بار از همین پنل همراه با انتشار بفرستید، نه اینکه فقط کپشن برود.</p>
+  </div>
+
+  <div class="card">
+    <h2>🕘 تاریخچه</h2>
+    <p class="muted" id="statsLine"></p>
+    <div class="row" style="margin-bottom:10px">
+      <select id="filterKind" onchange="loadPosts()">
+        <option value="">همه نوع‌ها</option>
+        <option value="text">متن</option>
+        <option value="photo">عکس</option>
+        <option value="audio">صوت</option>
+        <option value="video">ویدیو</option>
+        <option value="document">سند</option>
+        <option value="album">آلبوم</option>
+      </select>
+      <label class="muted"><input type="checkbox" id="filterFailed" onchange="loadPosts()" style="width:auto"> فقط ناموفق‌ها</label>
+      <input id="filterText" placeholder="جستجو در متن…" oninput="loadPosts()" style="flex:1">
+    </div>
+    <div id="posts"></div>
+  </div>
+</main>
+<script>
+const PLATFORMS = [["telegram","تلگرام"],["bale","بله"],["rubika","روبیکا"],["eitaa","ایتا"]];
+async function api(path, opts={}) {
+  const r = await fetch(path, { ...opts, headers: { "content-type":"application/json", ...(opts.headers||{}) } });
+  return r.json();
+}
+async function setupOwner() {
+  const email = document.getElementById("setupEmail").value.trim();
+  const password = document.getElementById("setupPassword").value;
+  const msg = document.getElementById("setupMsg");
+  if (!email || password.length < 6) { msg.textContent = "ایمیل را کامل کنید و رمزی با حداقل ۶ حرف بزنید."; return; }
+  msg.textContent = "در حال ساخت حساب…";
+  let r;
+  try {
+    r = await api("/api/setup", { method: "POST", body: JSON.stringify({ email, password }) });
+  } catch (e) { msg.textContent = "خطا در اتصال به سرور — دوباره تلاش کنید."; return; }
+  if (r.ok) {
+    msg.textContent = "حساب مالک ساخته شد ✅ در حال ورود…";
+    document.getElementById("email").value = email;
+    document.getElementById("password").value = password;
+    document.getElementById("setupPassword").value = "";
+    await login();
+    return;
+  }
+  if ((r.error || "").includes("قبلاً ساخته")) {
+    msg.textContent = "حساب ساخته شده — وارد شوید ✅";
+    document.getElementById("email").value = email;
+    document.getElementById("loginMsg").textContent = "حساب شما از قبل ساخته شده — رمزتان را بزنید و وارد شوید.";
+    document.getElementById("password").focus();
+    return;
+  }
+  msg.textContent = "❌ " + (r.error || "ساخت حساب ناموفق بود");
+}
+let meRole = null; // 'owner' | 'admin' | null
+function applyRole() {
+  const isAdmin = meRole === "admin";
+  const badge = document.getElementById("roleBadge");
+  if (meRole) { badge.style.display = ""; badge.textContent = isAdmin ? "ادمین" : "مالک"; }
+  else badge.style.display = "none";
+  // Admins never see channel settings, general settings, or admin management.
+  document.getElementById("channelsCard").style.display = isAdmin ? "none" : "";
+  document.getElementById("settingsCard").style.display = isAdmin ? "none" : "";
+  document.getElementById("adminsCard").style.display = (meRole === "owner") ? "" : "none";
+  // The smart on/off switch (top card) is owner-only too — admins only see the status.
+  const st = document.getElementById("topSmartCard");
+  if (st) st.style.display = isAdmin ? "none" : "";
+  if (meRole === "owner") { loadAdmins(); loadGeneralSettings(); }
+}
+async function loadMe() {
+  try {
+    const r = await api("/api/me");
+    if (r.ok) { meRole = r.role; document.getElementById("loginCard").style.display = "none"; applyRole(); loadChannels(); loadPosts(); loadSmart(); loadDrafts(); loadTemplates(); }
+  } catch (e) { /* not logged in */ }
+}
+async function login() {
+  const r = await api("/api/login", { method:"POST", body: JSON.stringify({ email: document.getElementById("email").value, password: document.getElementById("password").value }) });
+  document.getElementById("loginMsg").textContent = r.ok ? "وارد شدید ✅" : (r.error || "خطا");
+  if (r.ok) { meRole = r.role || "owner"; document.getElementById("loginCard").style.display = "none"; applyRole(); loadChannels(); loadPosts(); loadSmart(); loadDrafts(); loadTemplates(); }
+}
+async function loadAdmins() {
+  let r = { admins: [] };
+  try { r = await api("/api/admins"); } catch (e) { return; }
+  const el = document.getElementById("admins");
+  el.innerHTML = (r.admins || []).map(a => `<div class="post"><div>${esc(a.email)}</div><div class="row" style="margin-top:6px"><button class="danger" onclick="removeAdmin('${a.id}')">🗑️ حذف ادمین</button></div></div>`).join("") || '<p class="muted">هنوز ادمینی اضافه نشده است.</p>';
+}
+async function addAdmin() {
+  const msg = document.getElementById("adminMsg");
+  const email = document.getElementById("adminEmail").value.trim();
+  const password = document.getElementById("adminPassword").value;
+  if (!email || password.length < 6) { msg.textContent = "ایمیل معتبر و رمزی با حداقل ۶ حرف وارد کنید."; return; }
+  msg.textContent = "در حال افزودن…";
+  let r;
+  try { r = await api("/api/admins", { method: "POST", body: JSON.stringify({ email, password }) }); }
+  catch (e) { msg.textContent = "خطا در اتصال به سرور — دوباره تلاش کنید."; return; }
+  if (r.ok) { msg.textContent = "ادمین اضافه شد ✅"; document.getElementById("adminEmail").value = ""; document.getElementById("adminPassword").value = ""; loadAdmins(); }
+  else msg.textContent = "❌ " + (r.error || "افزودن ناموفق بود");
+}
+async function removeAdmin(id) {
+  if (!confirm("این ادمین حذف شود؟")) return;
+  const r = await api("/api/admins?id=" + encodeURIComponent(id), { method: "DELETE" });
+  if (r.ok) loadAdmins();
+  else document.getElementById("adminMsg").textContent = "❌ " + (r.error || "حذف ناموفق بود");
+}
+const CHANNEL_DEFAULTS = {
+  telegram: { name: "کتابخوانی معنوی", address: "@spiritual_mind", channel_link: "https://t.me/spiritual_mind", link_finder_url: "https://t.me/spiritual_mind/6597", addressHint: "آیدی کانال با @ — مثل @spiritual_mind" },
+  bale: { name: "کتابخوانی معنوی", address: "@spiritual_mind1", channel_link: "https://ble.ir/spiritual_mind1", link_finder_url: "https://ble.ir/spiritual_mind1/8651059482215140053/1731314884370", addressHint: "آیدی کانال با @ — مثل @spiritual_mind1" },
+  rubika: { name: "کتابخوانی معنوی", address: "", channel_link: "https://rubika.ir/spiritual_mind", link_finder_url: "", addressHint: "شناسه GUID کانال — مثل c0CFVFy062f66706611214aa09318122" },
+  eitaa: { name: "کتابخوانی معنوی", address: "11316188", channel_link: "https://eitaa.com/spiritual_mind1", link_finder_url: "", addressHint: "شناسه عددی کانال — مثل 11316188" },
+};
+const CHANNEL_LABELS = { telegram: "تلگرام", bale: "بله", rubika: "روبیکا", eitaa: "ایتا" };
+const CHANNEL_TOKEN_LABELS = { telegram: "توکن ربات تلگرام", bale: "توکن ربات بله", rubika: "توکن ربات روبیکا", eitaa: "توکن ایتایار (API)" };
+let savedChannels = {};
+let savedHeaders = {};
+let savedSignatures = {};
+function esc(s) { return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;"); }
+function renderChannelForms() {
+  const el = document.getElementById("channels");
+  el.innerHTML = PLATFORMS.map(([p]) => {
+    const d = CHANNEL_DEFAULTS[p], s = savedChannels[p] || {};
+    const name = s.name ?? d.name, address = s.address ?? d.address, link = s.channel_link ?? d.channel_link, finder = s.link_finder_url ?? d.link_finder_url;
+    return `<div class="chform"><h3>${CHANNEL_LABELS[p]} ${s.token_hint ? `<span class="badge sent">توکن ثبت شده (…${esc(s.token_hint)})</span>` : `<span class="badge">توکن ثبت نشده</span>`}</h3>
+    <label>نام کانال</label><input id="ch-${p}-name" value="${esc(name)}">
+    <label>آدرس کانال</label><input id="ch-${p}-address" value="${esc(address)}" placeholder="${esc(d.addressHint)}" dir="ltr" style="text-align:left">
+    <label>${CHANNEL_TOKEN_LABELS[p]}</label><input id="ch-${p}-token" type="password" placeholder="${s.token_hint ? "خالی = حفظ توکن قبلی" : "توکن را وارد کنید"}" dir="ltr" style="text-align:left">
+    <label>لینک کانال (پایان هر پست)</label><input id="ch-${p}-link" value="${esc(link)}" dir="ltr" style="text-align:left">
+    <label>لینک‌یاب (اختیاری)</label><input id="ch-${p}-finder" value="${esc(finder)}" dir="ltr" style="text-align:left">
+    <label>سربرگ مخصوص این کانال (اختیاری — بالای هر پست)</label><input id="ch-${p}-header" value="${esc((savedHeaders[p]||""))}">
+    <label>امضا مخصوص این کانال (اختیاری — پایین هر پست، قبل از لینک کانال)</label><input id="ch-${p}-signature" value="${esc((savedSignatures[p]||""))}">
+    <div class="row" style="margin-top:10px"><button onclick="saveChannel('${p}')">💾 ذخیره ${CHANNEL_LABELS[p]}</button><button class="ghost" onclick="testChannel('${p}')">🔌 تست اتصال</button></div>
+    <p class="muted" id="ch-${p}-msg"></p></div>`;
+  }).join("");
+}
+async function loadChannels() {
+  let r = { channels: [] };
+  try { r = await api("/api/channels"); } catch (e) { /* not logged in yet — forms still render with defaults */ }
+  savedChannels = {};
+  (r.channels || []).forEach(c => { savedChannels[c.platform] = c; });
+  renderChannelForms();
+}
+// Saves a channel form; returns {ok, error}. On success the forms are
+// re-rendered (loadChannels), so callers must re-query #ch-…-msg afterwards.
+async function doSaveChannel(platform) {
+  const address = document.getElementById(`ch-${platform}-address`).value.trim();
+  const token = document.getElementById(`ch-${platform}-token`).value.trim();
+  if (!address) return { ok: false, error: "آدرس کانال را وارد کنید." };
+  if (!token && !savedChannels[platform]?.token_hint) return { ok: false, error: "توکن را وارد کنید — هنوز توکنی برای این کانال ثبت نشده است." };
+  let r;
+  try {
+    r = await api("/api/channels", { method: "POST", body: JSON.stringify({
+      platform, name: document.getElementById(`ch-${platform}-name`).value.trim(),
+      address, token: token || undefined,
+      channel_link: document.getElementById(`ch-${platform}-link`).value.trim(),
+      link_finder_url: document.getElementById(`ch-${platform}-finder`).value.trim(),
+    }) });
+  } catch (e) { return { ok: false, error: "خطا در اتصال به سرور — دوباره تلاش کنید." }; }
+  if (!r.ok) return { ok: false, error: r.error || "ذخیره ناموفق بود" };
+  // Per-channel header/signature live in settings (header_<platform> /
+  // signature_<platform>) — save them alongside the channel.
+  try {
+    const hs = {};
+    hs["header_" + platform] = document.getElementById(`ch-${platform}-header`).value.trim();
+    hs["signature_" + platform] = document.getElementById(`ch-${platform}-signature`).value.trim();
+    await api("/api/settings", { method: "POST", body: JSON.stringify(hs) });
+    savedHeaders[platform] = hs["header_" + platform];
+    savedSignatures[platform] = hs["signature_" + platform];
+  } catch (e) { /* header/signature are optional — channel is already saved */ }
+  await loadChannels();
+  return { ok: true };
+}
+async function saveChannel(platform) {
+  const msg = document.getElementById(`ch-${platform}-msg`);
+  msg.textContent = "در حال ذخیره…";
+  const res = await doSaveChannel(platform);
+  // loadChannels() re-rendered the forms, so re-query the message element.
+  const m2 = document.getElementById(`ch-${platform}-msg`);
+  if (m2) m2.textContent = res.ok ? "ذخیره شد ✅" : ("❌ " + res.error);
+}
+async function testChannel(platform) {
+  const tokenField = document.getElementById(`ch-${platform}-token`);
+  const typedToken = tokenField ? tokenField.value.trim() : "";
+  // If a token is typed but not saved yet, save it first — testing an
+  // unsaved token used to fail with "توکن وارد نشده است".
+  if (typedToken) {
+    const msg0 = document.getElementById(`ch-${platform}-msg`);
+    if (msg0) msg0.textContent = "در حال ذخیره توکن و تست اتصال…";
+    const saved = await doSaveChannel(platform);
+    if (!saved.ok) {
+      const m = document.getElementById(`ch-${platform}-msg`);
+      if (m) m.textContent = "❌ " + saved.error;
+      return;
+    }
+  } else if (!savedChannels[platform]?.token_hint) {
+    const msg = document.getElementById(`ch-${platform}-msg`);
+    if (msg) msg.textContent = "اول توکن را وارد و «ذخیره» را بزنید، بعد «تست اتصال»";
+    return;
+  }
+  const msg = document.getElementById(`ch-${platform}-msg`);
+  if (msg) msg.textContent = "در حال تست اتصال…";
+  let r;
+  try {
+    // Send the typed token too: the backend tests it as-is without saving,
+    // so the test works even if the save above was skipped.
+    r = await api("/api/test-connection", { method: "POST", body: JSON.stringify({ platform, token: typedToken || undefined }) });
+  } catch (e) {
+    const m = document.getElementById(`ch-${platform}-msg`);
+    if (m) m.textContent = "خطا در اتصال به سرور — دوباره تلاش کنید.";
+    return;
+  }
+  const m2 = document.getElementById(`ch-${platform}-msg`);
+  if (m2) m2.textContent = r.ok ? `اتصال برقرار شد ✅${r.name ? " — @" + r.name : ""}` : ("❌ " + (r.error || "اتصال ناموفق بود"));
+}
+async function saveSettings() {
+  const msg = document.getElementById("settingsMsg");
+  msg.textContent = "در حال ذخیره…";
+  let r;
+  try {
+    r = await api("/api/settings", { method: "POST", body: JSON.stringify({
+      smart_enabled: document.getElementById("smartEnabled").checked ? "1" : "0",
+      compress_target_mb: document.getElementById("compressTarget").value,
+    }) });
+  } catch (e) { msg.textContent = "خطا در اتصال به سرور — دوباره تلاش کنید."; return; }
+  msg.textContent = r.ok ? "تنظیمات ذخیره شد ✅" : ("❌ " + (r.error || "ذخیره ناموفق بود"));
+  if (r.ok) { smartOn = document.getElementById("smartEnabled").checked; renderSmartToggle(); loadSmart(); }
+}
+// Master on/off switch for smart publishing — one click, owner only.
+// Default is ON (smart_enabled is only "0" when explicitly turned off).
+let smartOn = true;
+function renderSmartToggle() {
+  const btn = document.getElementById("smartToggle");
+  if (!btn) return;
+  btn.textContent = smartOn ? "✅ انتشار هوشمند: روشن — برای خاموش کردن بزنید" : "⏸️ انتشار هوشمند: خاموش — برای روشن کردن بزنید";
+  btn.className = "bigbtn " + (smartOn ? "toggle-on" : "toggle-off");
+  const cb = document.getElementById("smartEnabled");
+  if (cb) cb.checked = smartOn;
+}
+async function toggleSmart() {
+  if (meRole === "admin") return;
+  const btn = document.getElementById("smartToggle");
+  const target = smartOn ? "0" : "1";
+  if (btn) btn.disabled = true;
+  let r;
+  try { r = await api("/api/settings", { method: "POST", body: JSON.stringify({ smart_enabled: target }) }); }
+  catch (e) {
+    document.getElementById("smartStatus").textContent = "خطا در اتصال به سرور — دوباره تلاش کنید.";
+    if (btn) btn.disabled = false;
+    return;
+  }
+  if (btn) btn.disabled = false;
+  if (!r.ok) { document.getElementById("smartStatus").textContent = "❌ " + (r.error || "تغییر وضعیت ناموفق بود"); return; }
+  smartOn = target === "1";
+  renderSmartToggle();
+  loadSmart();
+}
+async function loadGeneralSettings() {
+  try {
+    const r = await api("/api/settings");
+    if (r.ok && r.settings) {
+      if (typeof r.settings.smart_enabled !== "undefined") { smartOn = r.settings.smart_enabled !== "0"; renderSmartToggle(); }
+      if (r.settings.compress_target_mb) document.getElementById("compressTarget").value = r.settings.compress_target_mb;
+      for (const [p] of PLATFORMS) {
+        if (typeof r.settings["header_" + p] !== "undefined") savedHeaders[p] = r.settings["header_" + p];
+        if (typeof r.settings["signature_" + p] !== "undefined") savedSignatures[p] = r.settings["signature_" + p];
+      }
+      renderChannelForms();
+    }
+  } catch (e) { /* not logged in / not owner — keep defaults */ }
+}
+async function loadSmart() {
+  let r = {};
+  try { r = await api("/api/smart-status"); } catch (e) { r = {}; }
+  const el = document.getElementById("smartStatus");
+  const topCard = document.getElementById("topSmartCard");
+  if (!r.ok) {
+    el.textContent = r.error || "وارد شوید";
+    if (topCard) topCard.style.display = "none";
+    return;
+  }
+  if (topCard) topCard.style.display = (meRole === "admin") ? "none" : "";
+  if (typeof r.smartEnabled === "boolean") smartOn = r.smartEnabled;
+  renderSmartToggle();
+  el.textContent = "آخرین بررسی: " + (r.lastNote || "—") + (smartOn ? "" : " — انتشار هوشمند خاموش است؛ پست‌های تلگرام فوروارد نمی‌شوند.");
+}
+async function retryPost(postId, platform) {
+  const msg = document.getElementById(`retry-${postId}`);
+  if (msg) msg.textContent = "در حال تلاش مجدد…";
+  let r;
+  try { r = await api("/api/retry", { method: "POST", body: JSON.stringify({ post_id: postId, platform }) }); }
+  catch (e) { if (msg) msg.textContent = "خطا در اتصال به سرور — دوباره تلاش کنید."; return; }
+  if (msg) msg.textContent = r.ok ? "تلاش مجدد انجام شد ✅ — وضعیت بالا به‌روز شد." : ("❌ " + (r.error || "تلاش مجدد ناموفق بود"));
+  await loadPosts();
+}
+// File selection (Render): no browser conversion — the server transcodes
+// oversize files with ffmpeg. Just list the selected files + sizes.
+let selectedFiles = [];
+function mb(n) { return (n / 1048576).toFixed(1); }
+function setFileInfo(t) { document.getElementById("fileInfo").textContent = t; }
+function fileKindOf(f) {
+  return f.type.startsWith("image/") ? "photo" : f.type.startsWith("audio/") ? "audio" : f.type.startsWith("video/") ? "video" : "document";
+}
+document.getElementById("file").addEventListener("change", (e) => {
+  selectedFiles = Array.from(e.target.files || []).slice(0, 10);
+  setFileInfo(selectedFiles.length
+    ? selectedFiles.map(f => `📎 ${f.name} — ${mb(f.size)} مگ`).join(" | ")
+    : "");
+});
+function platformTextsOf() {
+  const out = {};
+  for (const [p] of PLATFORMS) {
+    const v = document.getElementById("cap-" + p).value.trim();
+    if (v) out[p] = v;
+  }
+  return out;
+}
+function clearComposer() {
+  selectedFiles = [];
+  document.getElementById("file").value = "";
+  document.getElementById("text").value = "";
+  for (const [p] of PLATFORMS) document.getElementById("cap-" + p).value = "";
+  setFileInfo("");
+}
+// POST a publish form with upload-progress (XHR: fetch has no upload
+// progress, and a 30-50 MB original upload from a phone can take minutes
+// with no feedback — the user thought "nothing happened"). Same safe JSON
+// parsing / Persian errors as postPublishForm.
+function xhrPostPublishForm(fd, url, onProgress) {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open("POST", url);
+    x.timeout = 600000; // 10 min — big uploads from a phone are slow
+    if (x.upload && onProgress) x.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(Math.round(e.loaded / e.total * 100)); };
+    x.onload = () => {
+      let j = null;
+      try { j = JSON.parse(x.responseText); } catch (e) { return reject(new Error("سرور پاسخ نامعتبر داد (کد " + x.status + ") — دوباره تلاش کنید.")); }
+      if (x.status < 200 || x.status >= 300 || !j.ok) return reject(new Error(j.error || ("خطای سرور (کد " + x.status + ")")));
+      resolve(j);
+    };
+    x.onerror = () => reject(new Error("ارتباط با سرور برقرار نشد — اینترنت را چک کنید و دوباره تلاش کنید."));
+    x.ontimeout = () => reject(new Error("آپلود خیلی طول کشید و قطع شد — اینترنت را چک کنید یا فایل کوچک‌تری بفرستید."));
+    x.send(fd);
+  });
+}
+// POST a publish form and parse the JSON answer safely. The old publish()
+// did `await fetch(...); await r.json()` with no try/catch — if the upload
+// died mid-way or the server answered with a non-JSON error page, the
+// promise rejected silently and the user saw NOTHING (no alert, no history).
+async function postPublishForm(fd, url) {
+  let r;
+  try { r = await fetch(url, { method: "POST", body: fd }); }
+  catch (e) { throw new Error("ارتباط با سرور برقرار نشد — اینترنت را چک کنید و دوباره تلاش کنید."); }
+  let j = null;
+  try { j = await r.json(); }
+  catch (e) { throw new Error("سرور پاسخ نامعتبر داد (کد " + r.status + ") — دوباره تلاش کنید."); }
+  if (!r.ok || !j.ok) throw new Error(j.error || ("خطای سرور (کد " + r.status + ")"));
+  return j;
+}
+function deliverySummary(list) {
+  if (!list || !list.length) return "";
+  return list.map(d => `${CHANNEL_LABELS[d.platform] || d.platform}: ${d.status === "sent" ? "رسید ✅" : "ناموفق ❌" + (d.error ? " — " + d.error : "")}`).join(" | ");
+}
+// Single-phase publish (Render): one FormData POST /api/publish with text
+// + files. The server stores the files, transcodes oversize ones with
+// ffmpeg (original -> Telegram, variant -> Bale/Rubika/Eitaa) and delivers.
+async function publish() {
+  const msgEl = document.getElementById("publishMsg");
+  const btn = document.getElementById("publishBtn");
+  const setMsg = (t) => { if (msgEl) msgEl.textContent = t; };
+  if (btn) btn.disabled = true;
+  try {
+    const text = document.getElementById("text").value;
+    const pts = platformTextsOf();
+    setMsg("📤 در حال انتشار…");
+    const fd = new FormData();
+    fd.append("text", text);
+    fd.append("platform_texts", JSON.stringify(pts));
+    if (selectedFiles.length === 1) {
+      fd.append("file", selectedFiles[0]);
+      fd.append("kind", fileKindOf(selectedFiles[0]));
+    } else {
+      selectedFiles.forEach((f, i) => fd.append("file_" + i, f));
+    }
+    const j = await xhrPostPublishForm(fd, "/api/publish", (p) => setMsg(`📤 در حال آپلود… ${p}٪`));
+    setMsg("منتشر شد ✅ — " + deliverySummary(j.deliveries));
+    clearComposer();
+  } catch (e) {
+    setMsg("❌ " + (e.message || "انتشار ناموفق بود") + " — دوباره تلاش کنید.");
+  } finally {
+    if (btn) btn.disabled = false;
+    loadPosts();
+  }
+}
+// --- Scheduling (file posts can be scheduled too — files live on disk) ---
+async function publishScheduled() {
+  const msgEl = document.getElementById("publishMsg");
+  const when = document.getElementById("scheduleAt").value;
+  if (!when) { msgEl.textContent = "اول زمان انتشار را انتخاب کنید."; return; }
+  const at = new Date(when).getTime();
+  if (!at || at <= Date.now()) { msgEl.textContent = "زمان باید در آینده باشد."; return; }
+  msgEl.textContent = "در حال زمان‌بندی…";
+  const fd = new FormData();
+  fd.append("text", document.getElementById("text").value);
+  fd.append("platform_texts", JSON.stringify(platformTextsOf()));
+  fd.append("scheduled_at", String(at));
+  try {
+    const j = await postPublishForm(fd, "/api/publish");
+    msgEl.textContent = `⏰ زمان‌بندی شد ✅ — ${new Date(at).toLocaleString("fa-IR")} منتشر می‌شود.`;
+    clearComposer();
+    loadPosts();
+  } catch (e) { msgEl.textContent = "❌ " + (e.message || "زمان‌بندی ناموفق بود"); }
+}
+// --- Drafts & templates ---
+async function saveDraft() {
+  const text = document.getElementById("text").value;
+  if (!text.trim()) { document.getElementById("publishMsg").textContent = "متن پیش‌نویس خالی است."; return; }
+  try {
+    const r = await api("/api/drafts", { method: "POST", body: JSON.stringify({ text }) });
+    document.getElementById("publishMsg").textContent = r.ok ? "پیش‌نویس ذخیره شد ✅" : ("❌ " + (r.error || "ذخیره ناموفق بود"));
+    loadDrafts();
+  } catch (e) { document.getElementById("publishMsg").textContent = "خطا در اتصال به سرور."; }
+}
+async function loadDrafts() {
+  let r = { drafts: [] };
+  try { r = await api("/api/drafts"); } catch (e) { return; }
+  document.getElementById("draftsBox").innerHTML = (r.drafts || []).length
+    ? "<b>پیش‌نویس‌ها:</b> " + (r.drafts || []).map(d => `<span class="badge" style="cursor:pointer" onclick="useDraft('${d.id}')">${esc((d.text || "").slice(0, 30))}…</span> <a href="#" onclick="deleteDraft('${d.id}');return false">حذف</a>`).join(" ")
+    : "";
+  window._drafts = Object.fromEntries((r.drafts || []).map(d => [d.id, d.text]));
+}
+function useDraft(id) { document.getElementById("text").value = (window._drafts || {})[id] || ""; window.scrollTo(0, 0); }
+async function deleteDraft(id) { await api("/api/drafts?id=" + encodeURIComponent(id), { method: "DELETE" }); loadDrafts(); }
+async function saveTemplate() {
+  const text = document.getElementById("text").value;
+  const name = document.getElementById("templateName").value.trim() || "قالب";
+  if (!text.trim()) { document.getElementById("publishMsg").textContent = "متن قالب خالی است."; return; }
+  try {
+    const r = await api("/api/templates", { method: "POST", body: JSON.stringify({ name, text }) });
+    document.getElementById("publishMsg").textContent = r.ok ? "قالب ذخیره شد ✅" : ("❌ " + (r.error || "ذخیره ناموفق بود"));
+    document.getElementById("templateName").value = "";
+    loadTemplates();
+  } catch (e) { document.getElementById("publishMsg").textContent = "خطا در اتصال به سرور."; }
+}
+async function loadTemplates() {
+  let r = { templates: [] };
+  try { r = await api("/api/templates"); } catch (e) { return; }
+  document.getElementById("templatesBox").innerHTML = (r.templates || []).length
+    ? "<b>قالب‌ها:</b> " + (r.templates || []).map(t => `<span class="badge" style="cursor:pointer" onclick="useTemplate('${t.id}')">${esc(t.name)}</span> <a href="#" onclick="deleteTemplate('${t.id}');return false">حذف</a>`).join(" ")
+    : "";
+  window._templates = Object.fromEntries((r.templates || []).map(t => [t.id, t.text]));
+}
+function useTemplate(id) { document.getElementById("text").value = (window._templates || {})[id] || ""; window.scrollTo(0, 0); }
+async function deleteTemplate(id) { await api("/api/templates?id=" + encodeURIComponent(id), { method: "DELETE" }); loadTemplates(); }
+// --- Per-platform preview ---
+async function previewPost() {
+  const box = document.getElementById("previewBox");
+  box.innerHTML = "<p class='muted'>در حال ساخت پیش‌نمایش…</p>";
+  try {
+    const r = await api("/api/preview", { method: "POST", body: JSON.stringify({ text: document.getElementById("text").value }) });
+    if (!r.ok) { box.innerHTML = "<p class='muted'>❌ " + esc(r.error || "پیش‌نمایش ناموفق بود") + "</p>"; return; }
+    box.innerHTML = PLATFORMS.map(([p, label]) => {
+      const pv = r.preview[p];
+      return `<div class="post"><b>${label}</b><div style="white-space:pre-wrap">${esc(pv.text)}</div>${pv.buttons.length ? `<div class="muted">دکمه‌ها: ${pv.buttons.map(b => esc(b.text)).join(" | ")}</div>` : ""}</div>`;
+    }).join("");
+  } catch (e) { box.innerHTML = "<p class='muted'>خطا در اتصال به سرور.</p>"; }
+}
+// --- History: filters, stats, retry, edit/delete, attach missing file ---
+let allPosts = [];
+async function loadStats() {
+  try {
+    const r = await api("/api/stats");
+    if (r.ok) {
+      document.getElementById("statsLine").textContent = `آمار: ${r.totalPosts} پست — ` + PLATFORMS.map(([p, label]) => `${label} ✅${r.stats[p].sent} ❌${r.stats[p].failed}`).join(" | ");
+    }
+  } catch (e) {}
+}
+async function loadPosts() {
+  const r = await api("/api/posts");
+  allPosts = r.posts || [];
+  loadStats();
+  const kindF = document.getElementById("filterKind").value;
+  const failedOnly = document.getElementById("filterFailed").checked;
+  const q = document.getElementById("filterText").value.trim();
+  const el = document.getElementById("posts");
+  const shown = allPosts.filter(p => (!kindF || p.kind === kindF) && (!failedOnly || (p.deliveries || []).some(d => d.status === "failed")) && (!q || (p.text || "").includes(q)));
+  el.innerHTML = shown.map(p => {
+    const failed = (p.deliveries || []).filter(d => d.status === "failed");
+    const missing = p.missing_files && p.missing_files !== "[]";
+    const retryBtn = failed.length ? `<div style="margin-top:6px">${failed.map(d => `<button class="ghost" onclick="retryPost('${p.id}','${d.platform}')">🔁 تلاش مجدد ${d.platform}</button>`).join(" ")}</div><div class="muted" id="retry-${p.id}"></div>` : "";
+    const attachBtn = missing ? `<div style="margin-top:6px"><label class="muted">📎 افزودن فایل و ارسال کامل: </label><input type="file" id="attach-${p.id}" style="width:auto"><button class="ghost" onclick="attachMissingFile('${p.id}')">ارسال کامل</button></div><div class="muted" id="attachmsg-${p.id}"></div>` : "";
+    const sched = p.status === "scheduled" ? ` <span class="badge">⏰ زمان‌بندی: ${new Date(p.scheduled_at).toLocaleString("fa-IR")}</span>` : "";
+    return `<div class="post"><div>${esc((p.text || "").slice(0, 200))}</div><div class="muted">${esc(p.file_name || "")} ${missing ? "⚠️ فایل ناقص" : ""}${sched}</div><div>${(p.deliveries || []).map(d => `<span class="badge ${d.status}">${d.platform}: ${d.status === "sent" ? "رسید" : "ناموفق"}${d.error ? " — " + esc(d.error) : ""}</span>`).join(" ")}</div>${retryBtn}${attachBtn}<div class="row" style="margin-top:6px"><button class="ghost" onclick="editPost('${p.id}')">✏️ ویرایش متن</button><button class="danger" onclick="deletePost('${p.id}')">🗑️ حذف</button></div><div class="muted" id="postmsg-${p.id}"></div></div>`;
+  }).join("") || '<p class="muted">پستی نیست.</p>';
+}
+async function editPost(postId) {
+  const p = allPosts.find(x => x.id === postId);
+  const next = prompt("متن جدید پست:", p ? p.text : "");
+  if (next === null) return;
+  const msg = document.getElementById(`postmsg-${postId}`);
+  if (msg) msg.textContent = "در حال ویرایش…";
+  let r;
+  try { r = await api("/api/posts", { method: "PATCH", body: JSON.stringify({ post_id: postId, text: next }) }); }
+  catch (e) { if (msg) msg.textContent = "خطا در اتصال به سرور."; return; }
+  if (r.ok) {
+    if (msg) msg.textContent = "ویرایش شد ✅ — " + (r.results || []).map(x => `${x.platform}: ${x.ok ? "انجام شد" : "ناموفق (" + (x.error || "") + ")"}`).join(" | ");
+    loadPosts();
+  } else if (msg) msg.textContent = "❌ " + (r.error || "ویرایش ناموفق بود");
+}
+async function deletePost(postId) {
+  if (!confirm("این پست حذف شود؟ (پیام‌های فرستاده‌شده هم در تلگرام/بله/روبیکا حذف می‌شوند؛ ایتا را باید دستی حذف کنید.)")) return;
+  const msg = document.getElementById(`postmsg-${postId}`);
+  let r;
+  try { r = await api("/api/posts?id=" + encodeURIComponent(postId), { method: "DELETE" }); }
+  catch (e) { if (msg) msg.textContent = "خطا در اتصال به سرور."; return; }
+  if (r.ok) {
+    if (msg) msg.textContent = "حذف شد ✅ — " + (r.results || []).map(x => `${x.platform}: ${x.ok ? "حذف شد" : (x.error || "ناموفق")}`).join(" | ");
+    loadPosts();
+  } else if (msg) msg.textContent = "❌ " + (r.error || "حذف ناموفق بود");
+}
+async function attachMissingFile(postId) {
+  const input = document.getElementById("attach-" + postId);
+  const msg = document.getElementById("attachmsg-" + postId);
+  const f = input && input.files[0];
+  if (!f) { if (msg) msg.textContent = "اول فایل را انتخاب کنید."; return; }
+  if (msg) msg.textContent = "در حال ارسال فایل کامل…";
+  const fd = new FormData();
+  fd.append("post_id", postId);
+  fd.append("file", f);
+  try {
+    const j = await postPublishForm(fd, "/api/attach-missing-file");
+    if (msg) msg.textContent = "ارسال کامل شد ✅ — " + deliverySummary(j.deliveries);
+    loadPosts();
+  } catch (e) { if (msg) msg.textContent = "❌ " + (e.message || "ارسال ناموفق بود"); }
+}
+loadMe(); loadChannels(); loadPosts(); loadSmart();
+</script>
+</body>
+</html>

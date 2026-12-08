@@ -1,0 +1,26 @@
+{
+  "dependencies": {
+    "better-sqlite3": "^12.2.0",
+    "express": "^4.21.2",
+    "multer": "^2.0.0"
+  },
+  "description": "\u067e\u0646\u0644 \u0627\u0646\u062a\u0634\u0627\u0631 \u0647\u0645\u0632\u0645\u0627\u0646 \u0645\u062d\u062a\u0648\u0627 \u062f\u0631 \u062a\u0644\u06af\u0631\u0627\u0645\u060c \u0628\u0644\u0647\u060c \u0631\u0648\u0628\u06cc\u06a9\u0627 \u0648 \u0627\u06cc\u062a\u0627 \u2014 Node 22 + Express + SQLite (Render) (Ilqar Labs)",
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/express": "^4.17.21",
+    "@types/multer": "^2.0.0",
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.0"
+  },
+  "main": "dist/server.js",
+  "name": "publisher-panel-render",
+  "private": true,
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx watch src/server.ts",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "version": "0.2.0"
+}
